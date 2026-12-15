@@ -2,20 +2,20 @@ blueprint:
   name: 1wilkens/awtrix-now-playing
   author: 1wilkens
   description:
-    Shows a notification for currently playing media on a
-    awtrix-light enabled clock by publishing an MQTT
-    message to the <awtrix-topic>/notify endpoint.
+    Shows a notification for currently playing media on an
+    AWTRIX NG enabled clock by publishing an MQTT
+    message to the <mqtt-prefix>/cmd/notify endpoint.
   domain: automation
   input:
     awtrix:
-      name: Awtrix-light devices
-      description: Select the Awtrix-light devices
+      name: AWTRIX NG devices
+      description: Select the AWTRIX NG devices (HA discovery must be enabled on the clock)
       selector:
         device:
           filter:
             - integration: mqtt
               manufacturer: Blueforcer
-              model: AWTRIX Light
+              model: AWTRIX NG
           multiple: true
     media_player:
       name: Media player entity
@@ -39,13 +39,13 @@ blueprint:
         select:
           options:
             - label: "Icon doesn't move"
-              value: "0"
+              value: "fixed"
             - label: "Icon moves with text and will not appear again"
-              value: "1"
+              value: "pushOnce"
             - label: "Icon moves with text but appears again when the text starts"
-              value: "2"
+              value: "push"
           mode: dropdown
-      default: "2"
+      default: "push"
 
     text_case:
       name: Text Case
@@ -54,13 +54,13 @@ blueprint:
         select:
           options:
             - label: "Use global setting"
-              value: "0"
+              value: "inherit"
             - label: "Force Uppercase"
-              value: "1"
+              value: "upper"
             - label: "Show as the media player reports it"
-              value: "2"
+              value: "asTyped"
           mode: dropdown
-      default: "0"
+      default: "inherit"
     num_repeats:
       name: Number of repeats
       description: Select how how often the notification text should be repeated
@@ -91,7 +91,7 @@ variables:
   awtrix_ids: !input awtrix
   topics: >-
     {% macro get_topic(device_id) %}
-      {{ states((device_entities(device_id) | select('search','device_topic') | list)[0] | default('unknown')) }}
+      {{ states((device_entities(device_id) | select('search','mqtt_prefix') | list)[0] | default('unknown')) }}
     {% endmacro %}
     {% set ns = namespace(topics=[]) %}
     {% for id in awtrix_ids %}
@@ -137,16 +137,20 @@ action:
           data:
             qos: 0
             retain: false
-            topic: "{{ repeat.item }}/notify"
-            payload: |-
-              {
-                "text": "{{ all_text }}",
-                "icon": "{{ icon }}",
-                "pushIcon": {{ icon_style }},
-                "background": {{ color_bg }},
-                "color": {{ color_text }},
-                "rainbow": {{ iif(color_rainbow, 'true', 'false') }},
-                "repeat": {{ num_repeats }},
+            topic: "{{ repeat.item }}/cmd/notify"
+            payload: >-
+              {% set payload = {
+                "text": all_text,
+                "icon": icon | string,
+                "iconMode": icon_style,
+                "backgroundColor": color_bg,
+                "repeat": num_repeats | int(0),
                 "stack": false,
-                "textCase": {{ text_case }}
-              }
+                "textCase": text_case
+              } %}
+              {% if color_rainbow %}
+                {% set payload = dict(payload, palette="Rainbow", textColor="palette") %}
+              {% else %}
+                {% set payload = dict(payload, textColor=color_text) %}
+              {% endif %}
+              {{ payload | to_json }}
