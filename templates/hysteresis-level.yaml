@@ -1,0 +1,51 @@
+blueprint:
+  name: 1wilkens/hysteresis-level
+  author: 1wilkens
+  description: >-
+    Binary sensor that turns on above one value and only turns off again below
+    a lower one. Works with any numeric sensor (CO2, humidity, PM2.5, ...).
+    Create one per alert level.
+  domain: template
+  input:
+    source:
+      name: Source sensor
+      selector:
+        entity:
+          domain: sensor
+
+    on_above:
+      name: Turn on above
+      selector:
+        number:
+          min: -100000
+          max: 100000
+          step: any
+          mode: box
+
+    off_below:
+      name: Turn off below
+      description: Should be lower than "Turn on above".
+      selector:
+        number:
+          min: -100000
+          max: 100000
+          step: any
+          mode: box
+
+    delay_on:
+      name: Must stay above for
+      default: "00:10:00"
+      selector:
+        duration:
+
+variables:
+  source: !input source
+  on_above: !input on_above
+  off_below: !input off_below
+
+binary_sensor:
+  availability: "{{ has_value(source) }}"
+  state: >-
+    {% set v = states(source) | float(0) %}
+    {{ v >= off_below if this.state == 'on' else v > on_above }}
+  delay_on: !input delay_on

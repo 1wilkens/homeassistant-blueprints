@@ -1,0 +1,141 @@
+blueprint:
+  name: 1wilkens/three-level-alert
+  author: 1wilkens
+  description: >-
+    Runs freely configurable actions when each of three alert levels starts or
+    clears. Levels are binary sensors, for example from the "Threshold level
+    with hysteresis" blueprint. Levels are cumulative if your sensors are.
+  domain: automation
+  input:
+    level_1:
+      name: Level 1 (low)
+      input:
+        level_1_sensor:
+          name: Level 1 sensor
+          selector:
+            entity:
+              domain: binary_sensor
+        level_1_on:
+          name: When level 1 starts
+          default: []
+          selector:
+            action:
+        level_1_off:
+          name: When level 1 clears
+          default: []
+          selector:
+            action:
+
+    level_2:
+      name: Level 2 (medium)
+      input:
+        level_2_sensor:
+          name: Level 2 sensor
+          selector:
+            entity:
+              domain: binary_sensor
+        level_2_on:
+          name: When level 2 starts
+          default: []
+          selector:
+            action:
+        level_2_off:
+          name: When level 2 clears
+          default: []
+          selector:
+            action:
+
+    level_3:
+      name: Level 3 (high)
+      input:
+        level_3_sensor:
+          name: Level 3 sensor
+          selector:
+            entity:
+              domain: binary_sensor
+        level_3_on:
+          name: When level 3 starts
+          default: []
+          selector:
+            action:
+        level_3_off:
+          name: When level 3 clears
+          default: []
+          selector:
+            action:
+
+    resync:
+      name: Resync (optional)
+      collapsed: true
+      input:
+        resync_triggers:
+          name: Resync triggers
+          description: >-
+            Re-runs the actions matching the current state of all three levels,
+            for example when a clock reconnects. This also repeats any
+            notifications you put in those actions.
+          default: []
+          selector:
+            trigger:
+
+mode: queued
+max: 20
+triggers:
+  - trigger: state
+    entity_id: !input level_1_sensor
+    to: ["on", "off"]
+    id: level_1
+  - trigger: state
+    entity_id: !input level_2_sensor
+    to: ["on", "off"]
+    id: level_2
+  - trigger: state
+    entity_id: !input level_3_sensor
+    to: ["on", "off"]
+    id: level_3
+  - triggers: !input resync_triggers
+
+actions:
+  - variables:
+      source: >-
+        {{ trigger.id if trigger is defined and
+           trigger.id in ['level_1', 'level_2', 'level_3'] else 'all' }}
+  - if: "{{ source in ['all', 'level_1'] }}"
+    then:
+      - choose:
+          - conditions:
+              - condition: state
+                entity_id: !input level_1_sensor
+                state: "on"
+            sequence: !input level_1_on
+          - conditions:
+              - condition: state
+                entity_id: !input level_1_sensor
+                state: "off"
+            sequence: !input level_1_off
+  - if: "{{ source in ['all', 'level_2'] }}"
+    then:
+      - choose:
+          - conditions:
+              - condition: state
+                entity_id: !input level_2_sensor
+                state: "on"
+            sequence: !input level_2_on
+          - conditions:
+              - condition: state
+                entity_id: !input level_2_sensor
+                state: "off"
+            sequence: !input level_2_off
+  - if: "{{ source in ['all', 'level_3'] }}"
+    then:
+      - choose:
+          - conditions:
+              - condition: state
+                entity_id: !input level_3_sensor
+                state: "on"
+            sequence: !input level_3_on
+          - conditions:
+              - condition: state
+                entity_id: !input level_3_sensor
+                state: "off"
+            sequence: !input level_3_off

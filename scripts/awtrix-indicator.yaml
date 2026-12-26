@@ -1,0 +1,90 @@
+blueprint:
+  name: 1wilkens/awtrix-indicator
+  author: 1wilkens
+  description: >-
+    Sets or clears one of the three dots on the right edge of one or more
+    AWTRIX NG clocks via MQTT. Call it from any automation.
+  domain: script
+  input:
+    awtrix:
+      name: AWTRIX NG devices
+      description: Select the AWTRIX NG devices (HA discovery must be enabled on the clocks)
+      selector:
+        device:
+          filter:
+            - integration: mqtt
+              manufacturer: Blueforcer
+              model: AWTRIX NG
+          multiple: true
+
+mode: queued
+max: 20
+
+fields:
+  indicator:
+    name: Indicator
+    description: 1 = top, 2 = middle, 3 = bottom
+    required: true
+    default: 1
+    selector:
+      number:
+        min: 1
+        max: 3
+        mode: slider
+
+  enabled:
+    name: "On"
+    description: Switch off to clear the dot.
+    default: true
+    selector:
+      boolean:
+
+  color:
+    name: Color
+    default: [255, 0, 0]
+    selector:
+      color_rgb:
+
+  blink_ms:
+    name: Blink interval
+    description: 0 = steady
+    default: 0
+    selector:
+      number:
+        min: 0
+        max: 65535
+        unit_of_measurement: ms
+        mode: box
+
+  fade_ms:
+    name: Fade interval
+    description: 0 = no fading
+    default: 0
+    selector:
+      number:
+        min: 0
+        max: 65535
+        unit_of_measurement: ms
+        mode: box
+
+sequence:
+  - variables:
+      awtrix_ids: !input awtrix
+      topics: >-
+        {% set ns = namespace(topics=[]) %}
+        {% for id in ([awtrix_ids] if awtrix_ids is string else awtrix_ids) %}
+          {% set entity = (device_entities(id) | select('search','mqtt_prefix') | list)[0] | default(none) %}
+          {% set ns.topics = ns.topics + [ (states(entity) if entity else 'unknown') | trim ] %}
+        {% endfor %}
+        {{ ns.topics | reject('in', ['unknown', 'unavailable', '']) | list }}
+  - repeat:
+      for_each: "{{ topics }}"
+      sequence:
+        - action: mqtt.publish
+          data:
+            topic: "{{ repeat.item }}/cmd/indicators/{{ indicator | int }}"
+            payload: >-
+              {{ {'color': color | default([255, 0, 0]),
+                  'blinkMs': blink_ms | default(0) | int,
+                  'fadeMs': fade_ms | default(0) | int} | to_json
+                 if enabled | default(true) | bool else '{}' }}
