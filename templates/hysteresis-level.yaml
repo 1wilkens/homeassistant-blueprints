@@ -6,6 +6,7 @@ blueprint:
     a lower one. Works with any numeric sensor (CO2, humidity, PM2.5, ...).
     Create one per alert level.
   domain: template
+  source_url: https://github.com/1wilkens/homeassistant-blueprints/blob/main/templates/hysteresis-level.yaml
   input:
     source:
       name: Source sensor

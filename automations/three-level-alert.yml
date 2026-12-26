@@ -6,6 +6,7 @@ blueprint:
     clears. Levels are binary sensors, for example from the "Threshold level
     with hysteresis" blueprint. Levels are cumulative if your sensors are.
   domain: automation
+  source_url: https://github.com/1wilkens/homeassistant-blueprints/blob/main/automations/three-level-alert.yml
   input:
     level_1:
       name: Level 1 (low)

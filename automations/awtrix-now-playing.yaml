@@ -6,6 +6,7 @@ blueprint:
     AWTRIX NG enabled clock by publishing an MQTT
     message to the <mqtt-prefix>/cmd/notify endpoint.
   domain: automation
+  source_url: https://github.com/1wilkens/homeassistant-blueprints/blob/main/automations/awtrix-now-playing.yaml
   input:
     awtrix:
       name: AWTRIX NG devices

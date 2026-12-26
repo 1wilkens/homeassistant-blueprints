@@ -51,7 +51,7 @@ blueprint:
             #device_class: plug
           multiple: false
 
-  source_url: https://github.com/1wilkens/homeassistant-blueprints/blob/main/standby-killer.yaml
+  source_url: https://github.com/1wilkens/homeassistant-blueprints/blob/main/automations/standby-killer.yaml
 
 trigger:
   - below: !input power_threshold

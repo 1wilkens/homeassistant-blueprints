@@ -5,6 +5,7 @@ blueprint:
     Sets or clears one of the three dots on the right edge of one or more
     AWTRIX NG clocks via MQTT. Call it from any automation.
   domain: script
+  source_url: https://github.com/1wilkens/homeassistant-blueprints/blob/main/scripts/awtrix-indicator.yaml
   input:
     awtrix:
       name: AWTRIX NG devices
